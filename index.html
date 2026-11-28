@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Squares in Squares — Trace Demo v2.0.0</title>
+<title>Squares in Squares — Trace Demo v2.1.0</title>
 <style>
 :root{
   --bg:#14161a; --panel:#1c1f26; --panel2:#22262f; --line:#2a2f3a; --line2:#3a4150;
@@ -137,13 +137,40 @@ footer a:hover{text-decoration:underline}
   .hud .L{font-size:17px}
   .key{display:none}
 }
+
+/* minecraft-style hotbar */
+body{padding-bottom:88px}
+.hotbar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:80;
+  display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
+.hbname{font-size:11px;color:var(--txt);background:rgba(20,22,26,.94);border:1px solid var(--line2);
+  padding:3px 11px;letter-spacing:.05em;opacity:0;transition:opacity .3s;white-space:nowrap}
+.hbname.show{opacity:1}
+.hbname em{font-style:normal;color:var(--mute);margin-left:7px;font-size:10px}
+.hbslots{display:flex;gap:4px;padding:4px;background:rgba(20,22,26,.94);
+  border:1px solid var(--line2);pointer-events:auto;box-shadow:0 10px 30px -12px #000}
+.slot{position:relative;width:54px;height:54px;background:var(--panel2);border:1px solid var(--line);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;
+  transition:transform .13s cubic-bezier(.2,1.3,.4,1),border-color .13s,background .13s,box-shadow .13s}
+.slot:hover{background:var(--line);border-color:var(--dim);transform:translateY(-2px)}
+.slot.sel{border-color:var(--txt);background:#2b3240;transform:translateY(-5px) scale(1.07);
+  box-shadow:0 0 0 2px var(--cyan),0 8px 18px -8px #000}
+.slot.sel:hover{transform:translateY(-5px) scale(1.07)}
+.slot .num{position:absolute;left:4px;top:2px;font-size:9px;color:var(--mute);line-height:1}
+.slot.sel .num{color:var(--cyan)}
+.slot .nm{position:absolute;left:0;right:0;bottom:3px;text-align:center;font-size:8px;color:var(--dim);letter-spacing:.04em}
+.slot.sel .nm{color:var(--txt)}
+.slot svg{margin-bottom:6px}
+.hbhint{font-size:9px;color:var(--mute);letter-spacing:.04em}
+.hbhint b{color:var(--dim);font-weight:400}
+.toasts{bottom:112px}
+@media (max-width:600px){ .slot{width:46px;height:46px} .hbhint{display:none} .hint{display:none} }
 </style>
 </head>
 <body>
 
 <header>
   <h1>Squares in Squares — Trace Demo</h1>
-  <span class="ver" id="ver">v2.0.0</span>
+  <span class="ver" id="ver">v2.1.0</span>
   <span class="build" id="build"></span>
   <span class="sp"></span>
   <span class="pill" id="eng">engine…</span>
@@ -174,7 +201,7 @@ footer a:hover{text-decoration:underline}
   <label><input type="checkbox" id="cCoord"> cell coords</label>
 </div>
 
-<div class="status" id="status">Ready. Place squares, then press Check / Build Islands.</div>
+<div class="status" id="status">Ready. Press Play — the squares grow inside the fixed box.</div>
 
 <main>
   <div class="stage" id="stage">
@@ -192,7 +219,7 @@ footer a:hover{text-decoration:underline}
       <div><i style="background:#ff5f56"></i>penetration</div>
       <div><i style="background:#6ee7a0"></i>area bound</div>
     </div>
-    <div class="hint"><b>drag</b> paint &nbsp;<b>right-drag</b> erase &nbsp;<b>1&ndash;4</b> brush &nbsp;<b>space</b> play &nbsp;<b>R</b> reset &nbsp;<b>C</b> clear</div>
+    <div class="hint"><b>drag</b> paint &nbsp;<b>right-drag</b> erase &nbsp;<b>scroll</b> switch piece &nbsp;<b>1&ndash;4</b> select &nbsp;<b>space</b> play &nbsp;<b>R</b> reset &nbsp;<b>C</b> clear</div>
   </div>
 
   <aside>
@@ -220,12 +247,12 @@ footer a:hover{text-decoration:underline}
     <div class="grp">
       <h3>Compression</h3>
       <div class="row"><label>mode</label><select id="mode">
-        <option value="hybrid">shrink &rarr; grow</option>
         <option value="grow">grow squares</option>
+        <option value="hybrid">shrink &rarr; grow</option>
         <option value="shrink">shrink box</option>
         <option value="rect">rect &rarr; square &rarr; grow</option>
       </select></div>
-      <div class="row"><label>rate</label><input type="range" id="rate" min="0.002" max="0.12" step="0.002" value="0.016"><output id="rateO">0.016</output></div>
+      <div class="row"><label>growth rate</label><input type="range" id="rate" min="0.002" max="0.12" step="0.002" value="0.016"><output id="rateO">0.016</output></div>
       <div class="row"><label>speed</label><input type="range" id="speed" min="1" max="14" step="1" value="4"><output id="speedO">4&times;</output></div>
       <div class="row"><label>iterations</label><input type="range" id="iter" min="4" max="40" step="1" value="16"><output id="iterO">16</output></div>
       <div class="row"><label>soft pen</label><input type="range" id="soft" min="0.0002" max="0.01" step="0.0002" value="0.001"><output id="softO">0.0010</output></div>
@@ -265,6 +292,7 @@ footer a:hover{text-decoration:underline}
     <div class="grp">
       <h3>Notes</h3>
       <div class="note">
+        <p><b>Squares grow.</b> The container stays fixed at the grid size. Every piece inflates about its own centre until contact forces jam the assembly. Load passes square-to-square, not wall-first.</p>
         <p><b>1/&radic;2 scale.</b> A unit square at 45&deg; has a &radic;2 bounding box. Scaling every piece by 1/&radic;2 makes the tilted box exactly one cell, so nothing intersects at spawn.</p>
         <p><b>Read L, not the box.</b> <code>L = max(W,H) / side</code> &mdash; container in unit squares, comparable to the records.</p>
         <p><b>Overlap biases L down.</b> A result below the record is interpenetration, not a better packing. Accumulated overlap grows with total inflation, so <code>shrink &rarr; grow</code> inflates less.</p>
@@ -295,17 +323,23 @@ footer a:hover{text-decoration:underline}
 </div>
 
 <footer>
-  <span>Squares in Squares &mdash; Trace Demo <b id="fVer">v2.0.0</b></span>
+  <span>Squares in Squares &mdash; Trace Demo <b id="fVer">v2.1.0</b></span>
   <span>engine: matter.js 0.19</span>
   <span>penetration measured with independent SAT</span>
   <a href="https://kingbird.myphotos.cc/packing/squares_in_squares.html" target="_blank" rel="noopener">records source</a>
 </footer>
 
+<div class="hotbar" id="hotbar">
+  <div class="hbname" id="hbName"></div>
+  <div class="hbslots" id="hbSlots"></div>
+  <div class="hbhint"><b>scroll</b> to switch &nbsp;&middot;&nbsp; <b>1&ndash;4</b> to jump &nbsp;&middot;&nbsp; <b>Q/E</b> step</div>
+</div>
+
 <div class="toasts" id="toasts"></div>
 <script>
 (function(){
 "use strict";
-var VERSION="v2.0.0", BUILD="2026-11-28";
+var VERSION="v2.1.0", BUILD="2026-11-28";
 document.getElementById("ver").textContent=VERSION;
 document.getElementById("fVer").textContent=VERSION;
 document.getElementById("build").textContent="build "+BUILD;
@@ -324,7 +358,7 @@ var REC={1:1,2:2,3:2,4:2,5:2.7071067811865475,6:3,7:3,8:3,9:3,10:3.7071067811865
 function record(n){ if(n<1)return{v:0,t:true}; if(REC[n]!=null)return{v:REC[n],t:false}; return{v:Math.ceil(Math.sqrt(n)),t:true}; }
 
 var S={gw:5,gh:5,cells:new Array(25).fill(0),brush:2,scale:1/Math.SQRT2,angCw:50,angCcw:40,
- mode:"hybrid",rate:.016,speed:4,iter:16,soft:.001,hard:.02,settle:2,nudge:0,grav:0,fric:0,rest:0,damp:.02,dens:60,
+ mode:"grow",rate:.016,speed:4,iter:16,soft:.001,hard:.02,settle:2,nudge:0,grav:0,fric:0,rest:0,damp:.02,dens:60,
  show:{vec:false,con:true,grid:true,lab:true,pen:true,ghost:false,trail:false,coord:false},running:false};
 var R={bodies:[],meta:[],walls:null,engine:null,W:5,H:5,side:1/Math.SQRT2,phase:"edit",t:0,
  Lgood:0,Lat:0,pen:0,penMax:0,loose:0,per:[],con:[],trails:[],hist:[],histP:[],spawn:[],
@@ -403,6 +437,50 @@ function renderPres(){
     h.appendChild(b);
   });
 }
+function pieceIcon(i,size){
+  var a=i===2?S.angCw:i===3?S.angCcw:0, t=TYPE[i], c=size/2, ins=size*0.17;
+  var inner='<g transform="rotate('+a+' '+c+' '+c+')"><rect x="'+ins+'" y="'+ins+
+    '" width="'+(size-2*ins)+'" height="'+(size-2*ins)+'" fill="'+t.c+'33" stroke="'+t.c+'" stroke-width="1.6"/></g>';
+  if(i===0) inner='<path d="M'+(size*0.3)+' '+(size*0.3)+' L'+(size*0.7)+' '+(size*0.7)+
+    ' M'+(size*0.7)+' '+(size*0.3)+' L'+(size*0.3)+' '+(size*0.7)+'" stroke="'+C.mute+'" stroke-width="1.5"/>';
+  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 '+size+' '+size+'">'+
+    '<rect x="0.5" y="0.5" width="'+(size-1)+'" height="'+(size-1)+'" fill="none" stroke="'+C.line+'"/>'+inner+'</svg>';
+}
+function renderHotbar(){
+  var h=$("hbSlots"); if(!h) return; h.innerHTML="";
+  TYPE.forEach(function(t,i){
+    var b=document.createElement("button"); b.type="button";
+    b.className="slot"+(S.brush===i?" sel":"");
+    b.setAttribute("aria-label",t.n);
+    b.innerHTML='<span class="num">'+(i+1)+'</span>'+pieceIcon(i,30)+'<span class="nm"></span>';
+    b.querySelector(".nm").textContent=t.n.toUpperCase();
+    b.onclick=function(){setBrush(i,true)};
+    h.appendChild(b);
+  });
+}
+var nameTimer=0;
+function setBrush(i,announce){
+  i=((i%4)+4)%4;
+  var changed=S.brush!==i;
+  S.brush=i; renderBrush();
+  if(announce||changed){
+    var t=TYPE[i], a=i===2?S.angCw:i===3?S.angCcw:0, el=$("hbName");
+    el.innerHTML="<span></span><em></em>";
+    el.children[0].textContent=t.n;
+    el.children[1].textContent=i===0?"erase":(i===1?"0 deg axis-aligned":a+" deg seed");
+    el.classList.add("show");
+    clearTimeout(nameTimer);
+    nameTimer=setTimeout(function(){el.classList.remove("show")},1400);
+  }
+}
+function cycleBrush(d){ setBrush(S.brush+d,true); }
+function onWheel(ev){
+  ev.preventDefault();
+  var d=ev.deltaY>0?1:ev.deltaY<0?-1:(ev.deltaX>0?1:-1);
+  if(d) cycleBrush(d);
+}
+cv.addEventListener("wheel",onWheel,{passive:false});
+$("hbSlots").addEventListener("wheel",onWheel,{passive:false});
 function renderBrush(){
   var h=$("brushes"); h.innerHTML="";
   TYPE.forEach(function(t,i){
@@ -415,10 +493,11 @@ function renderBrush(){
       '</svg><div><b></b><span></span></div>';
     b.querySelector("b").textContent=t.n;
     b.querySelector("span").textContent=(i===0?"empty":i===1?"0 deg":a+" deg")+" ["+(i+1)+"]";
-    b.onclick=function(){S.brush=i;renderBrush()};
+    b.onclick=function(){setBrush(i,true)};
     h.appendChild(b);
   });
   $("kCw").textContent=S.angCw; $("kCcw").textContent=S.angCcw;
+  renderHotbar();
 }
 function renderRecs(){
   var n=count(), h=$("recs"); h.innerHTML="";
@@ -579,7 +658,7 @@ function setWalls(){
 function stepOnce(ms){
   if(!R.engine)return;
   var dt=ms/1000; R.t+=dt;
-  if(R.phase==="edit")R.phase=(S.mode==="grow")?"grow":"shrink";
+  if(R.phase==="edit"){R.phase=(S.mode==="grow")?"grow":"shrink";if(R.phase==="grow")log("inflating squares, box fixed "+R.W.toFixed(3)+"x"+R.H.toFixed(3),"i");}
   if(R.phase==="settle"){
     M.Engine.update(R.engine,ms);R.settled+=dt;measure();
     if(R.settled>=S.settle){R.phase="done";S.running=false;setPlay();
@@ -682,6 +761,12 @@ function draw(){
     var hx=R.hover%S.gw,hy=Math.floor(R.hover/S.gw),h0=w2s({x:hx-S.gw/2,y:hy-S.gh/2},v);
     ctx.fillStyle="rgba(86,212,221,.12)";ctx.fillRect(h0.x,h0.y,v.k,v.k);
     ctx.strokeStyle=C.cyan;ctx.lineWidth=1.5;ctx.strokeRect(h0.x+1,h0.y+1,v.k-2,v.k-2);
+    if(S.brush>0){
+      ctx.save();ctx.globalAlpha=.5;
+      poly(hx+.5-S.gw/2,hy+.5-S.gh/2,S.scale,angOf(S.brush)*Math.PI/180,v);
+      ctx.fillStyle=TYPE[S.brush].c+"55";ctx.fill();
+      ctx.strokeStyle=TYPE[S.brush].c;ctx.lineWidth=1.2;ctx.stroke();ctx.restore();
+    }
   }
   if(S.show.ghost&&R.spawn.length){
     ctx.save();ctx.setLineDash([3,3]);ctx.lineWidth=1;ctx.strokeStyle="rgba(139,149,167,.45)";
@@ -780,7 +865,7 @@ function metrics(){
   var L=R.phase==="edit"?Math.max(S.gw,S.gh)/S.scale:(R.Lgood||R.Lat);
   var rec=record(n),diff=n?L-rec.v:0,pct=n&&rec.v?100*diff/rec.v:0;
   setM("n",String(n),"of "+(S.gw*S.gh)+" cells");
-  setM("box",R.W.toFixed(3)+"x"+R.H.toFixed(3),Math.abs(R.W-R.H)<1e-6?"square":"rectangle");
+  setM("box",R.W.toFixed(3)+"x"+R.H.toFixed(3),S.mode==="grow"?"fixed":"live");
   setM("side",R.side.toFixed(4),"scale "+S.scale.toFixed(4));
   setM("L",n?L.toFixed(6):"-",R.phase==="edit"?"initial":R.phase,"info");
   setM("rec",n?rec.v.toFixed(6):"-",rec.t?"trivial ceil sqrt n":"listed record");
@@ -793,7 +878,7 @@ function metrics(){
   else R.spawn.forEach(function(sp){var e=eff(sp.a*180/Math.PI);ang.push(e);if(Math.abs(e)>1)tilted++});
   setM("tilt",tilted+" / "+(n||0),ang.length?"spread "+(Math.max.apply(null,ang)-Math.min.apply(null,ang)).toFixed(2)+" deg":"");
   setM("area",n?Math.sqrt(n).toFixed(6):"-","sqrt(n) lower bound");
-  $("hPh").textContent=R.phase==="edit"?"EDITING":R.phase==="shrink"?"PHASE A SHRINK":R.phase==="grow"?"PHASE B INFLATE":R.phase==="settle"?"SETTLING":"JAMMED";
+  $("hPh").textContent=R.phase==="edit"?"EDITING":R.phase==="shrink"?"SHRINKING":R.phase==="grow"?"GROWING SQUARES":R.phase==="settle"?"SETTLING":"JAMMED";
   $("hL").textContent=n?L.toFixed(6):"-";
   var d=$("hD");
   if(n){d.textContent=(diff>=0?"+":"")+diff.toFixed(6)+" ("+(pct>=0?"+":"")+pct.toFixed(3)+"%) vs record";
@@ -838,7 +923,7 @@ function play(){
   if(!R.spawn.length){status("Place at least one piece first.","warn");return}
   if(R.phase==="done")rebuild();
   S.running=!S.running;setPlay();
-  if(S.running){log("play mode "+S.mode,"i");status("Running "+S.mode+". Rate "+S.rate+", "+S.speed+"x speed.")}
+  if(S.running){log("play mode "+S.mode,"i");status("Running: "+S.mode+". Squares grow at "+S.rate+"/s, "+S.speed+"x speed.")}
   else{log("paused at t="+R.t.toFixed(2),"i");status("Paused. L = "+R.Lgood.toFixed(6))}
 }
 $("bPlay").onclick=play;
@@ -885,6 +970,7 @@ bind("grav","grav",function(v){return v.toFixed(2)},function(v){if(R.engine)R.en
 bind("fric","fric",function(v){return v.toFixed(2)},function(v){R.bodies.forEach(function(b){b.friction=v})});
 bind("rest","rest",function(v){return v.toFixed(2)},function(v){R.bodies.forEach(function(b){b.restitution=v})});
 bind("damp","damp",function(v){return v.toFixed(3)},function(v){R.bodies.forEach(function(b){b.frictionAir=v})});
+$("mode").value=S.mode;
 $("mode").onchange=function(e){S.mode=e.target.value;rebuild();log("mode "+S.mode,"i");status("Mode: "+S.mode+". Reset to grid.")};
 $("bFit").onclick=function(){$("scale").value=(1/Math.SQRT2).toFixed(4);$("scale").dispatchEvent(new Event("input"));
   status("Scale 1/sqrt2 - tilted pieces fit exactly one cell.");log("scale 1/sqrt2","i")};
@@ -920,7 +1006,9 @@ $("bPng").onclick=function(){
   log("exported png","i")};
 window.addEventListener("keydown",function(e){
   if(/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))return;
-  if(e.key>="1"&&e.key<="4"){S.brush=+e.key-1;renderBrush()}
+  if(e.key>="1"&&e.key<="4"){setBrush(+e.key-1,true)}
+  else if(e.key==="q"||e.key==="Q")cycleBrush(-1);
+  else if(e.key==="e"||e.key==="E")cycleBrush(1);
   else if(e.code==="Space"){e.preventDefault();play()}
   else if(e.key==="r"||e.key==="R")$("bReset").click();
   else if(e.key==="c"||e.key==="C")$("bClear").click();
@@ -931,8 +1019,9 @@ window.addEventListener("keydown",function(e){
 });
 buildMet();renderBrush();renderPres();
 fromAscii(PRESETS[3].r.join("\n"));undo=[];
-fit();renderRecs();setPlay();loop();
+fit();renderRecs();setPlay();setBrush(S.brush,false);loop();
 log("trace demo "+VERSION+" initialised","g");
+log("mode grow: box fixed, squares inflate","i");
 log("grid 5x5, preset n=11 diagonal loaded","i");
 if(window.ResizeObserver)new ResizeObserver(function(){fit()}).observe(stage);
 window.addEventListener("resize",fit);
@@ -940,7 +1029,7 @@ loadMatter().then(function(ok){
   var p=$("eng");
   if(ok){p.textContent="MATTER.JS READY";p.className="pill ok";rebuild();
     log("matter.js "+M.version+" ready","g");
-    status("Ready. Place squares, then press Check / Build Islands.");}
+    status("Ready. Press Play — the squares grow inside the fixed box.");}
   else{p.textContent="ENGINE OFFLINE";p.className="pill bad";
     log("engine load failed - editor only","e");
     status("Physics engine could not load. Editor, presets and export still work.","bad");
