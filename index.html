@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Squares in Squares — Trace Demo v2.1.0</title>
+<title>Squares in Squares — Trace Demo v2.2.0</title>
 <style>
 :root{
   --bg:#14161a; --panel:#1c1f26; --panel2:#22262f; --line:#2a2f3a; --line2:#3a4150;
@@ -170,7 +170,7 @@ body{padding-bottom:88px}
 
 <header>
   <h1>Squares in Squares — Trace Demo</h1>
-  <span class="ver" id="ver">v2.1.0</span>
+  <span class="ver" id="ver">v2.2.0</span>
   <span class="build" id="build"></span>
   <span class="sp"></span>
   <span class="pill" id="eng">engine…</span>
@@ -296,6 +296,7 @@ body{padding-bottom:88px}
         <p><b>1/&radic;2 scale.</b> A unit square at 45&deg; has a &radic;2 bounding box. Scaling every piece by 1/&radic;2 makes the tilted box exactly one cell, so nothing intersects at spawn.</p>
         <p><b>Read L, not the box.</b> <code>L = max(W,H) / side</code> &mdash; container in unit squares, comparable to the records.</p>
         <p><b>Overlap biases L down.</b> A result below the record is interpenetration, not a better packing. Accumulated overlap grows with total inflation, so <code>shrink &rarr; grow</code> inflates less.</p>
+        <p><b>Sign convention.</b> Canvas y is down, so a positive angle turns clockwise. <code>&gt;</code> CW spawns at <b>+50&deg;</b>, <code>&lt;</code> CCW spawns at <b>&minus;40&deg;</b>. Opposite signs, opposite handedness &mdash; that is the whole point of the two brushes.</p>
         <p><b>Seed, don't kick.</b> CW 50&deg; / CCW 40&deg; break corner-corner symmetry geometrically. Keep <code>nudge &omega; = 0</code>.</p>
         <p><b>Angles are mod 90.</b> &minus;89&deg; is flat. Metrics show effective tilt in &plusmn;45&deg;.</p>
       </div>
@@ -323,7 +324,7 @@ body{padding-bottom:88px}
 </div>
 
 <footer>
-  <span>Squares in Squares &mdash; Trace Demo <b id="fVer">v2.1.0</b></span>
+  <span>Squares in Squares &mdash; Trace Demo <b id="fVer">v2.2.0</b></span>
   <span>engine: matter.js 0.19</span>
   <span>penetration measured with independent SAT</span>
   <a href="https://kingbird.myphotos.cc/packing/squares_in_squares.html" target="_blank" rel="noopener">records source</a>
@@ -339,7 +340,7 @@ body{padding-bottom:88px}
 <script>
 (function(){
 "use strict";
-var VERSION="v2.1.0", BUILD="2026-11-28";
+var VERSION="v2.2.0", BUILD="2026-11-28";
 document.getElementById("ver").textContent=VERSION;
 document.getElementById("fVer").textContent=VERSION;
 document.getElementById("build").textContent="build "+BUILD;
@@ -391,7 +392,8 @@ function toast(msg,kind,act){
   setTimeout(function(){e.style.transition="opacity .25s";e.style.opacity="0";setTimeout(function(){e.remove()},260)},act?5000:2400);
 }
 var idx=function(x,y){return y*S.gw+x};
-function angOf(v){ return v===2?S.angCw:v===3?S.angCcw:0; }
+function degOf(i){ return i===2?S.angCw:i===3?-S.angCcw:0; }
+function angOf(v){ return degOf(v); }
 function count(){ var n=0; for(var i=0;i<S.cells.length;i++) if(S.cells[i])n++; return n; }
 function snap(){ return {w:S.gw,h:S.gh,c:S.cells.slice()}; }
 function pushUndo(){ undo.push(snap()); if(undo.length>50)undo.shift(); }
@@ -438,7 +440,7 @@ function renderPres(){
   });
 }
 function pieceIcon(i,size){
-  var a=i===2?S.angCw:i===3?S.angCcw:0, t=TYPE[i], c=size/2, ins=size*0.17;
+  var a=degOf(i), t=TYPE[i], c=size/2, ins=size*0.17;
   var inner='<g transform="rotate('+a+' '+c+' '+c+')"><rect x="'+ins+'" y="'+ins+
     '" width="'+(size-2*ins)+'" height="'+(size-2*ins)+'" fill="'+t.c+'33" stroke="'+t.c+'" stroke-width="1.6"/></g>';
   if(i===0) inner='<path d="M'+(size*0.3)+' '+(size*0.3)+' L'+(size*0.7)+' '+(size*0.7)+
@@ -464,10 +466,10 @@ function setBrush(i,announce){
   var changed=S.brush!==i;
   S.brush=i; renderBrush();
   if(announce||changed){
-    var t=TYPE[i], a=i===2?S.angCw:i===3?S.angCcw:0, el=$("hbName");
+    var t=TYPE[i], a=degOf(i), el=$("hbName");
     el.innerHTML="<span></span><em></em>";
     el.children[0].textContent=t.n;
-    el.children[1].textContent=i===0?"erase":(i===1?"0 deg axis-aligned":a+" deg seed");
+    el.children[1].textContent=i===0?"erase":(i===1?"0 deg axis-aligned":(a>0?"+":"")+a+" deg seed");
     el.classList.add("show");
     clearTimeout(nameTimer);
     nameTimer=setTimeout(function(){el.classList.remove("show")},1400);
@@ -484,7 +486,7 @@ $("hbSlots").addEventListener("wheel",onWheel,{passive:false});
 function renderBrush(){
   var h=$("brushes"); h.innerHTML="";
   TYPE.forEach(function(t,i){
-    var a=i===2?S.angCw:i===3?S.angCcw:0;
+    var a=degOf(i);
     var b=document.createElement("button"); b.type="button"; b.className="brush"+(S.brush===i?" sel":"");
     b.innerHTML='<svg width="22" height="22" viewBox="0 0 22 22">'+
       '<rect x="0.5" y="0.5" width="21" height="21" fill="none" stroke="'+C.line2+'"/>'+
@@ -492,11 +494,11 @@ function renderBrush(){
         :'<g transform="rotate('+a+' 11 11)"><rect x="3.5" y="3.5" width="15" height="15" fill="'+t.c+'33" stroke="'+t.c+'" stroke-width="1.5"/></g>')+
       '</svg><div><b></b><span></span></div>';
     b.querySelector("b").textContent=t.n;
-    b.querySelector("span").textContent=(i===0?"empty":i===1?"0 deg":a+" deg")+" ["+(i+1)+"]";
+    b.querySelector("span").textContent=(i===0?"empty":i===1?"0 deg":(a>0?"+":"")+a+" deg")+" ["+(i+1)+"]";
     b.onclick=function(){setBrush(i,true)};
     h.appendChild(b);
   });
-  $("kCw").textContent=S.angCw; $("kCcw").textContent=S.angCcw;
+  $("kCw").textContent="+"+S.angCw; $("kCcw").textContent=-S.angCcw;
   renderHotbar();
 }
 function renderRecs(){
@@ -957,8 +959,8 @@ function bind(id,key,fmt,after){
 }
 bind("dens","dens",function(v){return v+"%"});
 bind("scale","scale",function(v){return v.toFixed(4)},function(){rebuild()});
-bind("angCw","angCw",function(v){return v+" deg"},function(){renderBrush();rebuild()});
-bind("angCcw","angCcw",function(v){return v+" deg"},function(){renderBrush();rebuild()});
+bind("angCw","angCw",function(v){return "+"+v+" deg"},function(){renderBrush();rebuild()});
+bind("angCcw","angCcw",function(v){return (-v)+" deg"},function(){renderBrush();rebuild()});
 bind("rate","rate",function(v){return v.toFixed(3)});
 bind("speed","speed",function(v){return v+"x"});
 bind("iter","iter",null,function(v){if(R.engine){R.engine.positionIterations=v;R.engine.velocityIterations=Math.max(4,Math.round(v*.7))}});
